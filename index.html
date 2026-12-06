@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Andina Export · Cotizador</title>
+<style>
+  /* Colores de la marca */
+  :root{
+    --verde:#2F5D3A;
+    --terracota:#C0683A;
+    --crema:#F3EAD8;
+    --cafe:#3B2A20;
+    --blanco:#FFFDF8;
+    --borde:#DCCFB6;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:var(--crema);color:var(--cafe);
+    font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  header{background:var(--verde);color:var(--crema);padding:16px;text-align:center}
+  header h1{margin:0;font-size:1.15rem;font-weight:600;line-height:1.3}
+  header p{margin:4px 0 12px;font-size:.9rem;opacity:.85}
+  .idiomas{display:flex;justify-content:center;gap:8px}
+  .idiomas button{
+    width:auto;margin:0;padding:10px 18px;font-size:.95rem;border-radius:999px;
+    background:transparent;color:var(--crema);border:2px solid rgba(243,234,216,.5);
+  }
+  .idiomas button[aria-pressed="true"]{background:var(--crema);color:var(--verde);border-color:var(--crema)}
+  main{max-width:560px;margin:0 auto;padding:16px}
+  .tarjeta{background:var(--blanco);border:1px solid var(--borde);border-radius:14px;padding:16px;margin-bottom:16px}
+  h2{margin:0 0 12px;font-size:1.05rem;color:var(--verde)}
+  .campo{display:block;font-weight:600;margin:14px 0 6px}
+  .campo.primero{margin-top:0}
+  select,input[type="number"],input[type="email"]{
+    width:100%;font:inherit;font-size:1rem;padding:14px;color:var(--cafe);
+    background:#fff;border:2px solid var(--borde);border-radius:10px;
+  }
+  select:focus,input:focus{outline:none;border-color:var(--verde)}
+  .opciones{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .opciones input{position:absolute;opacity:0}
+  .opciones label{
+    display:block;text-align:center;padding:14px 8px;border:2px solid var(--borde);
+    border-radius:10px;background:#fff;font-weight:600;cursor:pointer;
+  }
+  .opciones input:checked + label{border-color:var(--verde);background:var(--verde);color:var(--crema)}
+  .opciones input:focus-visible + label{outline:3px solid var(--terracota);outline-offset:2px}
+  .aviso{color:#9B2C1A;font-weight:600;margin:8px 0 0;min-height:1.4em}
+  .nota{font-size:.85rem;opacity:.75;margin:6px 0 0}
+  button{
+    display:block;width:100%;font:inherit;font-size:1.05rem;font-weight:700;
+    padding:18px;border:0;border-radius:12px;cursor:pointer;margin-top:12px;
+  }
+  .principal{background:var(--terracota);color:#fff}
+  .whatsapp{background:var(--verde);color:#fff}
+  .correo{background:var(--cafe);color:var(--crema)}
+  button:active{transform:scale(.98)}
+  button:focus-visible{outline:3px solid var(--terracota);outline-offset:2px}
+  table{width:100%;border-collapse:collapse}
+  td{padding:10px 0;border-bottom:1px solid var(--borde)}
+  td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+  tr.descuento td:last-child{color:var(--verde)}
+  tr.total td{border:0;font-size:1.3rem;font-weight:700;color:var(--terracota);padding-top:14px}
+  .envio{margin-top:18px;padding-top:6px;border-top:2px dashed var(--borde)}
+  .oculto{display:none}
+  footer{text-align:center;font-size:.85rem;padding:0 16px 28px;opacity:.8}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Andina Export · Del Ande a tu taza</h1>
+  <p data-i18n="subtitulo"></p>
+  <div class="idiomas" role="group" aria-label="Idioma / Language / Langue">
+    <button type="button" data-idioma="es">Español</button>
+    <button type="button" data-idioma="en">English</button>
+    <button type="button" data-idioma="fr">Français</button>
+  </div>
+</header>
+
+<main>
+  <section class="tarjeta">
+    <h2 data-i18n="tuPedido"></h2>
+
+    <label class="campo primero" for="producto" data-i18n="producto"></label>
+    <select id="producto"></select>
+
+    <label class="campo" for="kg" data-i18n="cantidad"></label>
+    <input id="kg" type="number" inputmode="decimal" min="0" step="1" data-i18n-ph="ejemplo">
+    <p class="aviso" id="aviso" role="alert"></p>
+
+    <span class="campo" data-i18n="entrega"></span>
+    <div class="opciones">
+      <div>
+        <input type="radio" name="entrega" id="fob" value="FOB" checked>
+        <label for="fob" data-i18n="fob"></label>
+      </div>
+      <div>
+        <input type="radio" name="entrega" id="cif" value="CIF">
+        <label for="cif" data-i18n="cif"></label>
+      </div>
+    </div>
+
+    <button type="button" class="principal" id="calcular" data-i18n="calcular"></button>
+  </section>
+
+  <section class="tarjeta oculto" id="resultado" aria-live="polite">
+    <h2 data-i18n="resultadoTitulo"></h2>
+    <table>
+      <tr><td data-i18n="precioKg"></td><td id="rPrecio"></td></tr>
+      <tr><td data-i18n="subtotal"></td><td id="rSubtotal"></td></tr>
+      <tr class="descuento"><td id="rDescEtiqueta"></td><td id="rDescuento"></td></tr>
+      <tr class="total"><td data-i18n="total"></td><td id="rTotal"></td></tr>
+    </table>
+
+    <button type="button" class="whatsapp" id="whatsapp" data-i18n="btnWhatsapp"></button>
+
+    <div class="envio">
+      <label class="campo" for="correo" data-i18n="correoEtiqueta"></label>
+      <input id="correo" type="email" inputmode="email" autocomplete="off" data-i18n-ph="correoEjemplo">
+      <p class="aviso" id="avisoCorreo" role="alert"></p>
+      <button type="button" class="correo" id="btnCorreo" data-i18n="btnCorreo"></button>
+      <p class="nota" data-i18n="correoNota"></p>
+    </div>
+  </section>
+</main>
+
+<footer data-i18n="pie"></footer>
+
+<script>
+  /* ---------- PRECIOS Y REGLAS ---------- */
+
+  /* Para cambiar un precio, edita solo este número. */
+  const PRECIOS = {
+    cafeVerde:    7.80,   // Café verde orgánico (US$ por kg)
+    cafeTostado: 14.60,   // Café tostado orgánico
+    quinuaBlanca: 3.40,   // Quinua blanca orgánica
+    quinuaTricolor: 4.90  // Quinua tricolor orgánica
+  };
+
+  const PEDIDO_MINIMO = 100;        // kg
+  const RECARGO_CIF = 0.45;         // US$ por kg (flete y seguro a Hamburgo)
+  const DESCUENTOS = [              // de mayor a menor volumen
+    { desde: 5000, porcentaje: 8 },
+    { desde: 1000, porcentaje: 5 }
+  ];
+
+  /* ---------- TEXTOS EN CADA IDIOMA ---------- */
+  /* {p}, {n} y {total} se reemplazan automáticamente. */
+
+  const TEXTOS = {
+    es: {
+      locale: "es-ES",
+      subtitulo: "Cotizador de exportación",
+      tuPedido: "Tu pedido",
+      producto: "Producto",
+      cantidad: "Cantidad (kg)",
+      ejemplo: "Ejemplo: 500",
+      entrega: "Condición de entrega",
+      fob: "FOB Callao",
+      cif: "CIF Hamburgo",
+      calcular: "Calcular cotización",
+      resultadoTitulo: "Cotización referencial",
+      precioKg: "Precio por kg",
+      subtotal: "Subtotal",
+      descuento: "Descuento por volumen ({p} %)",
+      total: "Total referencial",
+      btnWhatsapp: "Pedir cotización formal por WhatsApp",
+      correoEtiqueta: "Correo donde enviar la cotización",
+      correoEjemplo: "comprador@empresa.com",
+      btnCorreo: "Enviar cotización por correo",
+      correoNota: "Se abrirá tu aplicación de correo con el mensaje listo para enviar.",
+      pie: "Precios referenciales · Cotización válida por 15 días",
+      minimo: "El pedido mínimo es de {n} kg",
+      correoInvalido: "Escribe un correo válido",
+      productos: {
+        cafeVerde: "Café verde orgánico",
+        cafeTostado: "Café tostado orgánico",
+        quinuaBlanca: "Quinua blanca orgánica",
+        quinuaTricolor: "Quinua tricolor orgánica"
+      },
+      entregas: { FOB: "FOB Callao", CIF: "CIF Hamburgo" },
+      msgSaludo: "Hola, quiero una cotización formal de Andina Export.",
+      msgProducto: "Producto",
+      msgCantidad: "Cantidad",
+      msgCondicion: "Condición",
+      msgTotal: "Total referencial",
+      msgValidez: "Precio referencial, válido por 15 días.",
+      asunto: "Cotización referencial · Andina Export"
+    },
+    en: {
+      locale: "en-US",
+      subtitulo: "Export quote calculator",
+      tuPedido: "Your order",
+      producto: "Product",
+      cantidad: "Quantity (kg)",
+      ejemplo: "Example: 500",
+      entrega: "Delivery terms",
+      fob: "FOB Callao",
+      cif: "CIF Hamburg",
+      calcular: "Calculate quote",
+      resultadoTitulo: "Reference quote",
+      precioKg: "Price per kg",
+      subtotal: "Subtotal",
+      descuento: "Volume discount ({p}%)",
+      total: "Reference total",
+      btnWhatsapp: "Request formal quote via WhatsApp",
+      correoEtiqueta: "Email address to send the quote to",
+      correoEjemplo: "buyer@company.com",
+      btnCorreo: "Send quote by email",
+      correoNota: "Your email app will open with the message ready to send.",
+      pie: "Reference prices · Quote valid for 15 days",
+      minimo: "The minimum order is {n} kg",
+      correoInvalido: "Please enter a valid email address",
+      productos: {
+        cafeVerde: "Organic green coffee",
+        cafeTostado: "Organic roasted coffee",
+        quinuaBlanca: "Organic white quinoa",
+        quinuaTricolor: "Organic tricolor quinoa"
+      },
+      entregas: { FOB: "FOB Callao", CIF: "CIF Hamburg" },
+      msgSaludo: "Hello, I would like a formal quote from Andina Export.",
+      msgProducto: "Product",
+      msgCantidad: "Quantity",
+      msgCondicion: "Terms",
+      msgTotal: "Reference total",
+      msgValidez: "Reference price, valid for 15 days.",
+      asunto: "Reference quote · Andina Export"
+    },
+    fr: {
+      locale: "fr-FR",
+      subtitulo: "Calculateur de devis à l'export",
+      tuPedido: "Votre commande",
+      producto: "Produit",
+      cantidad: "Quantité (kg)",
+      ejemplo: "Exemple : 500",
+      entrega: "Condition de livraison",
+      fob: "FOB Callao",
+      cif: "CIF Hambourg",
+      calcular: "Calculer le devis",
+      resultadoTitulo: "Devis indicatif",
+      precioKg: "Prix par kg",
+      subtotal: "Sous-total",
+      descuento: "Remise sur volume ({p} %)",
+      total: "Total indicatif",
+      btnWhatsapp: "Demander un devis officiel par WhatsApp",
+      correoEtiqueta: "Adresse e-mail pour envoyer le devis",
+      correoEjemplo: "acheteur@entreprise.com",
+      btnCorreo: "Envoyer le devis par e-mail",
+      correoNota: "Votre application de messagerie s'ouvrira avec le message prêt à envoyer.",
+      pie: "Prix indicatifs · Devis valable 15 jours",
+      minimo: "La commande minimale est de {n} kg",
+      correoInvalido: "Veuillez saisir une adresse e-mail valide",
+      productos: {
+        cafeVerde: "Café vert biologique",
+        cafeTostado: "Café torréfié biologique",
+        quinuaBlanca: "Quinoa blanc biologique",
+        quinuaTricolor: "Quinoa tricolore biologique"
+      },
+      entregas: { FOB: "FOB Callao", CIF: "CIF Hambourg" },
+      msgSaludo: "Bonjour, je souhaite un devis officiel d'Andina Export.",
+      msgProducto: "Produit",
+      msgCantidad: "Quantité",
+      msgCondicion: "Condition",
+      msgTotal: "Total indicatif",
+      msgValidez: "Prix indicatif, valable 15 jours.",
+      asunto: "Devis indicatif · Andina Export"
+    }
+  };
+
+  /* ---------- ESTADO ---------- */
+
+  let idioma = "es";          // el español es el idioma predeterminado
+  let claveAviso = "";        // aviso activo de cantidad ("minimo" o "")
+  let claveAvisoCorreo = "";  // aviso activo de correo ("correoInvalido" o "")
+
+  const $ = id => document.getElementById(id);
+  const T = () => TEXTOS[idioma];
+
+  /* ---------- FORMATO ---------- */
+
+  // Da formato de dinero según el idioma. Ejemplo: US$ 5.082,50
+  function dinero(valor) {
+    return "US$ " + valor.toLocaleString(T().locale, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+      useGrouping: "always"
+    });
+  }
+
+  function reemplazar(texto, datos) {
+    return texto.replace(/\{(\w+)\}/g, (_, k) => datos[k]);
+  }
+
+  /* ---------- CÁLCULO ---------- */
+
+  function porcentajeDescuento(kg) {
+    for (const tramo of DESCUENTOS) {
+      if (kg >= tramo.desde) return tramo.porcentaje;
+    }
+    return 0;
+  }
+
+  // Lee el pedido y hace las cuentas. Devuelve null si falta algo.
+  function calcular() {
+    const kg = parseFloat($("kg").value);
+    if (!kg || kg < PEDIDO_MINIMO) {
+      claveAviso = "minimo";
+      pintarAvisos();
+      $("resultado").classList.add("oculto");
+      return null;
+    }
+    claveAviso = "";
+    pintarAvisos();
+
+    const producto = $("producto").value;
+    const entrega = document.querySelector('input[name="entrega"]:checked').value;
+    const precioKg = PRECIOS[producto] + (entrega === "CIF" ? RECARGO_CIF : 0);
+    const subtotal = kg * precioKg;
+    const porcentaje = porcentajeDescuento(kg);
+    const descuento = subtotal * porcentaje / 100;
+    const total = subtotal - descuento;
+
+    return { producto, kg, entrega, precioKg, subtotal, porcentaje, descuento, total };
+  }
+
+  /* ---------- PANTALLA ---------- */
+
+  function pintarAvisos() {
+    $("aviso").textContent = claveAviso ? reemplazar(T()[claveAviso], { n: PEDIDO_MINIMO }) : "";
+    $("avisoCorreo").textContent = claveAvisoCorreo ? T()[claveAvisoCorreo] : "";
+  }
+
+  function pintarProductos() {
+    const elegido = $("producto").value || "cafeVerde";
+    $("producto").innerHTML = "";
+    for (const id in PRECIOS) {
+      const opcion = document.createElement("option");
+      opcion.value = id;
+      opcion.textContent = T().productos[id] + " — " + dinero(PRECIOS[id]) + " /kg";
+      $("producto").appendChild(opcion);
+    }
+    $("producto").value = elegido;
+  }
+
+  function pintarResultado() {
+    const r = calcular();
+    if (!r) return;
+    $("rPrecio").textContent = dinero(r.precioKg);
+    $("rSubtotal").textContent = dinero(r.subtotal);
+    $("rDescEtiqueta").textContent = reemplazar(T().descuento, { p: r.porcentaje });
+    $("rDescuento").textContent = r.descuento > 0 ? "− " + dinero(r.descuento) : dinero(0);
+    $("rTotal").textContent = dinero(r.total);
+    $("resultado").classList.remove("oculto");
+  }
+
+  // Cambia todos los textos de la página al idioma elegido
+  function aplicarIdioma(nuevo) {
+    idioma = nuevo;
+    document.documentElement.lang = nuevo;
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      el.textContent = T()[el.dataset.i18n];
+    });
+    document.querySelectorAll("[data-i18n-ph]").forEach(el => {
+      el.placeholder = T()[el.dataset.i18nPh];
+    });
+    document.querySelectorAll("[data-idioma]").forEach(b => {
+      b.setAttribute("aria-pressed", b.dataset.idioma === nuevo ? "true" : "false");
+    });
+    pintarProductos();
+    pintarAvisos();
+    // Si ya había una cotización en pantalla, se vuelve a mostrar traducida
+    if (!$("resultado").classList.contains("oculto")) pintarResultado();
+  }
+
+  /* ---------- MENSAJES (WhatsApp y correo) ---------- */
+
+  function armarMensaje(r) {
+    const t = T();
+    return t.msgSaludo + "\n\n" +
+      t.msgProducto + ": " + t.productos[r.producto] + "\n" +
+      t.msgCantidad + ": " + r.kg.toLocaleString(t.locale, { useGrouping: "always" }) + " kg\n" +
+      t.msgCondicion + ": " + t.entregas[r.entrega] + "\n" +
+      t.msgTotal + ": " + dinero(r.total) + "\n\n" +
+      t.msgValidez;
+  }
+
+  /* ---------- BOTONES ---------- */
+
+  $("calcular").addEventListener("click", function () {
+    pintarResultado();
+    if (!$("resultado").classList.contains("oculto")) {
+      $("resultado").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  });
+
+  $("whatsapp").addEventListener("click", function () {
+    const r = calcular();
+    if (!r) return;
+    window.open("https://wa.me/?text=" + encodeURIComponent(armarMensaje(r)), "_blank", "noopener");
+  });
+
+  $("btnCorreo").addEventListener("click", function () {
+    const r = calcular();
+    if (!r) return;
+    const correo = $("correo").value.trim();
+    // Revisión sencilla: algo@dominio.ext, sin espacios
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
+      claveAvisoCorreo = "correoInvalido";
+      pintarAvisos();
+      $("correo").focus();
+      return;
+    }
+    claveAvisoCorreo = "";
+    pintarAvisos();
+    // Abre la aplicación de correo del comprador, con su dirección como destinatario
+    window.location.href = "mailto:" + correo +
+      "?subject=" + encodeURIComponent(T().asunto) +
+      "&body=" + encodeURIComponent(armarMensaje(r));
+  });
+
+  document.querySelectorAll("[data-idioma]").forEach(function (b) {
+    b.addEventListener("click", function () { aplicarIdioma(b.dataset.idioma); });
+  });
+
+  // Si el comprador cambia algún dato del pedido, se oculta el resultado anterior
+  // para que nunca vea una cifra desactualizada.
+  ["producto", "kg", "fob", "cif"].forEach(function (id) {
+    $(id).addEventListener("input", function () {
+      $("resultado").classList.add("oculto");
+      if (id === "kg") { claveAviso = ""; pintarAvisos(); }
+    });
+  });
+
+  $("correo").addEventListener("input", function () {
+    claveAvisoCorreo = "";
+    pintarAvisos();
+  });
+
+  aplicarIdioma("es");
+</script>
+</body>
+</html>
